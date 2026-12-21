@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>CI Fork Guard — Report</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050505;color:#f3e9cf;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif}
+.layout{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:#0b0b0d;border-right:1px solid #3a2f14;padding:26px 20px}
+.logo{font-size:26px;font-weight:900;letter-spacing:.5px}.logo span{color:#d4af37}
+nav a{display:block;color:#cbbd8f;text-decoration:none;padding:10px 12px;border-radius:10px;margin:6px 0}
+nav a.on{background:linear-gradient(90deg,#2a2108,#151203);color:#ffd968;border:1px solid #57451a}
+main{padding:30px 36px;max-width:1180px}h1{font-size:42px;margin:0 0 4px}h1 span{color:#d4af37}
+.sub{color:#a99a6d;margin-bottom:24px}.grid{display:grid;grid-template-columns:260px 1fr;gap:20px}
+.panel{background:#0e0e10;border:1px solid #33290f;border-radius:18px;padding:22px;box-shadow:0 20px 60px #000}
+.score{font-size:84px;font-weight:900;color:#ffd968;line-height:1}.level{text-transform:uppercase;letter-spacing:3px;color:#d4af37}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}
+.stat{background:#0e0e10;border:1px solid #33290f;border-radius:16px;padding:18px}.stat b{font-size:34px;display:block}
+.map{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.node{padding:14px 18px;border-radius:14px;border:1px solid #57451a;background:#141106;font-weight:700;text-align:center}
+.node small{display:block;color:#a99a6d;font-weight:400}.node.danger{border-color:#ff4d4d;color:#ffb3b3;background:#2a0808}
+.node.warn{border-color:#f5c542;color:#ffe9a8}.node.safe{border-color:#8fd14f;color:#d8ffc0}
+.arrow{color:#d4af37;font-size:24px}.card{background:#0e0e10;border:1px solid #2b220d;border-radius:16px;padding:18px 20px;margin:14px 0}
+.row{display:flex;gap:12px;align-items:center}.badge{color:#111;font-weight:900;padding:3px 10px;border-radius:99px;font-size:12px}
+code{color:#ffd968}.loc{color:#a99a6d}pre{background:#000;border:1px solid #26200f;padding:10px;border-radius:10px;overflow:auto;color:#e8d9a8}
+.fix{color:#d8caa0;line-height:1.55}@media(max-width:820px){.layout{grid-template-columns:1fr}aside{display:none}.grid,.stats{grid-template-columns:1fr}}
+</style></head><body><div class="layout">
+<aside><div class="logo">CI <span>FORK</span> GUARD</div><p style="color:#a99a6d">Fork-PR secret-theft auditor</p>
+<nav><a class="on" href="#">🛡️ Dashboard</a><a href="#map">🗺️ Pipeline Map</a><a href="#findings">🔎 Findings (14)</a><a href="#fix">🔧 Fix Panel</a></nav>
+<p style="color:#77683f;font-size:13px;margin-top:28px">Read-only · never runs your code · 100% local</p></aside>
+<main><h1>Command <span>Dashboard</span></h1><p class="sub">/home/hatch/workspace/cybersecurity-projects/ci-fork-guard/examples/vulnerable · 1 workflow(s) scanned</p>
+<div class="grid"><section class="panel"><div class="level">Risk score</div><div class="score">100</div>
+<div class="level">critical</div></section>
+<section class="panel" id="map"><div class="level">Pipeline map</div><div class="map">
+<div class="node">🍴 Fork PR<small>attacker code</small></div><div class="arrow">→</div>
+<div class="node danger">⚙️ CI / Preview<small>install + build scripts</small></div><div class="arrow">→</div>
+<div class="node danger">🔑 Secrets<small>env · tokens · keys</small></div><div class="arrow">→</div>
+<div class="node danger">💥 Theft<small>exfiltration</small></div></div>
+<p class="fix" id="fix"><b>Golden rule:</b> fork code and secrets must never be in the same job. Build untrusted code with zero secrets; deploy only from trusted refs.</p></section></div>
+<div class="stats">
+<div class="stat"><b style="color:#ff4d4d">4</b>Critical</div>
+<div class="stat"><b style="color:#ff8c42">6</b>High</div>
+<div class="stat"><b style="color:#f5c542">4</b>Medium</div>
+<div class="stat"><b style="color:#8fd14f">0</b>Low / Info</div></div>
+<h2 id="findings">Findings</h2><article class="card" style="border-left:4px solid #ff4d4d">
+        <div class="row"><span class="badge" style="background:#ff4d4d">CRITICAL</span>
+        <code>CFG011</code><span class="loc">.github/workflows/danger.yml:6</span></div>
+        <h3>Self-hosted runner can execute fork PR code</h3><pre>runs-on: [self-hosted, linux]</pre>
+        <p class="fix"><b>Fix:</b> Never run fork PRs on self-hosted runners. Use GitHub-hosted ephemeral runners for PRs, or require maintainer approval + isolated disposable runners.</p></article><article class="card" style="border-left:4px solid #ff4d4d">
+        <div class="row"><span class="badge" style="background:#ff4d4d">CRITICAL</span>
+        <code>CFG001</code><span class="loc">.github/workflows/danger.yml:10</span></div>
+        <h3>Privileged trigger (pull_request_target/workflow_run) checks out fork PR-head code</h3><pre>ref: ${{ github.event.pull_request.head.sha }}</pre>
+        <p class="fix"><b>Fix:</b> Never check out PR-head code in a privileged workflow. Split jobs: unprivileged pull_request job builds/tests fork code with no secrets; a separate workflow_run job only reads artifacts/metadata and never executes fork code.</p></article><article class="card" style="border-left:4px solid #ff4d4d">
+        <div class="row"><span class="badge" style="background:#ff4d4d">CRITICAL</span>
+        <code>CFG003</code><span class="loc">.github/workflows/danger.yml:16</span></div>
+        <h3>Secrets in environment while install/build scripts can run</h3><pre>NPM_TOKEN: ${{ secrets.NPM_TOKEN }}</pre>
+        <p class="fix"><b>Fix:</b> Scope secrets to the exact step that needs them, after install/build of untrusted code. Better: build fork code with zero secrets, deploy from a trusted branch/tag only.</p></article><article class="card" style="border-left:4px solid #ff4d4d">
+        <div class="row"><span class="badge" style="background:#ff4d4d">CRITICAL</span>
+        <code>CFG003</code><span class="loc">.github/workflows/danger.yml:17</span></div>
+        <h3>Secrets in environment while install/build scripts can run</h3><pre>AWS_SECRET: ${{ secrets.AWS_SECRET }}</pre>
+        <p class="fix"><b>Fix:</b> Scope secrets to the exact step that needs them, after install/build of untrusted code. Better: build fork code with zero secrets, deploy from a trusted branch/tag only.</p></article><article class="card" style="border-left:4px solid #ff8c42">
+        <div class="row"><span class="badge" style="background:#ff8c42">HIGH</span>
+        <code>CFG006</code><span class="loc">.github/workflows/danger.yml:3</span></div>
+        <h3>Broad write permissions in a workflow that can be triggered by forks</h3><pre>permissions: write-all</pre>
+        <p class="fix"><b>Fix:</b> Set top-level permissions: contents: read and grant write only to the specific job/step that needs it, never in fork-triggered jobs.</p></article><article class="card" style="border-left:4px solid #ff8c42">
+        <div class="row"><span class="badge" style="background:#ff8c42">HIGH</span>
+        <code>CFG004</code><span class="loc">.github/workflows/danger.yml:12</span></div>
+        <h3>Action actions/cache@main is not pinned to a full commit SHA</h3><pre>- uses: actions/cache@main</pre>
+        <p class="fix"><b>Fix:</b> Pin actions to a full 40-character commit SHA (uses: owner/action@&lt;sha&gt; # vX.Y.Z) so a moved tag cannot inject code into your CI.</p></article><article class="card" style="border-left:4px solid #ff8c42">
+        <div class="row"><span class="badge" style="background:#ff8c42">HIGH</span>
+        <code>CFG007</code><span class="loc">.github/workflows/danger.yml:20</span></div>
+        <h3>Remote script piped straight into a shell in CI</h3><pre>curl https://example.com/install.sh | bash</pre>
+        <p class="fix"><b>Fix:</b> Download, pin by hash/version, review, then run. Never pipe the internet into bash where secrets live.</p></article><article class="card" style="border-left:4px solid #ff8c42">
+        <div class="row"><span class="badge" style="background:#ff8c42">HIGH</span>
+        <code>CFG010</code><span class="loc">.github/workflows/danger.yml:21</span></div>
+        <h3>Untrusted event text interpolated directly into a run: shell command</h3><pre>echo &quot;${{ github.event.pull_request.title }}&quot;</pre>
+        <p class="fix"><b>Fix:</b> Pass event values through env: variables and quote them; never inline ${{ github.event...title/body }} into shell.</p></article><article class="card" style="border-left:4px solid #ff8c42">
+        <div class="row"><span class="badge" style="background:#ff8c42">HIGH</span>
+        <code>CFG005</code><span class="loc">.github/workflows/danger.yml:22</span></div>
+        <h3>Artifact uploaded from a privileged fork-triggered workflow</h3><pre>- uses: actions/upload-artifact@v4</pre>
+        <p class="fix"><b>Fix:</b> Treat artifacts from fork runs as untrusted. Do not execute or deploy them in a later privileged job without verification.</p></article><article class="card" style="border-left:4px solid #ff8c42">
+        <div class="row"><span class="badge" style="background:#ff8c42">HIGH</span>
+        <code>CFG013</code><span class="loc">vercel.json:1</span></div>
+        <h3>Vercel config references secret-like env for previews</h3><pre>{&quot;buildCommand&quot;:&quot;bash build.sh&quot;,&quot;env&quot;:{&quot;PROD_SECRET_TOKEN&quot;:&quot;@prod-secret&quot;}}</pre>
+        <p class="fix"><b>Fix:</b> Remove production secrets from preview scope. Fork preview builds must be treated as attacker-controlled.</p></article><article class="card" style="border-left:4px solid #f5c542">
+        <div class="row"><span class="badge" style="background:#f5c542">MEDIUM</span>
+        <code>CFG004</code><span class="loc">.github/workflows/danger.yml:8</span></div>
+        <h3>Action actions/checkout@v4 is not pinned to a full commit SHA</h3><pre>- uses: actions/checkout@v4</pre>
+        <p class="fix"><b>Fix:</b> Pin actions to a full 40-character commit SHA (uses: owner/action@&lt;sha&gt; # vX.Y.Z) so a moved tag cannot inject code into your CI.</p></article><article class="card" style="border-left:4px solid #f5c542">
+        <div class="row"><span class="badge" style="background:#f5c542">MEDIUM</span>
+        <code>CFG009</code><span class="loc">.github/workflows/danger.yml:11</span></div>
+        <h3>Checkout persists git credentials alongside fork code</h3><pre>persist-credentials: true</pre>
+        <p class="fix"><b>Fix:</b> Set persist-credentials: false on checkouts in fork-triggered workflows so fork code cannot read the token from .git/config.</p></article><article class="card" style="border-left:4px solid #f5c542">
+        <div class="row"><span class="badge" style="background:#f5c542">MEDIUM</span>
+        <code>CFG012</code><span class="loc">.github/workflows/danger.yml:12</span></div>
+        <h3>Cache used in privileged fork-triggered workflow (cache-poisoning path)</h3><pre>- uses: actions/cache@main</pre>
+        <p class="fix"><b>Fix:</b> Do not restore caches written by fork runs into privileged jobs. Scope cache keys by trust level or disable cache for fork triggers.</p></article><article class="card" style="border-left:4px solid #f5c542">
+        <div class="row"><span class="badge" style="background:#f5c542">MEDIUM</span>
+        <code>CFG004</code><span class="loc">.github/workflows/danger.yml:22</span></div>
+        <h3>Action actions/upload-artifact@v4 is not pinned to a full commit SHA</h3><pre>- uses: actions/upload-artifact@v4</pre>
+        <p class="fix"><b>Fix:</b> Pin actions to a full 40-character commit SHA (uses: owner/action@&lt;sha&gt; # vX.Y.Z) so a moved tag cannot inject code into your CI.</p></article>
+<p style="color:#77683f">CI Fork Guard v1.0.0 · defensive, read-only · suppressed by allowlist: 0</p>
+</main></div></body></html>

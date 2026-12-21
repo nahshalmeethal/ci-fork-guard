@@ -1,0 +1,1 @@
+{"buildCommand":"bash build.sh","env":{"PROD_SECRET_TOKEN":"@prod-secret"}}

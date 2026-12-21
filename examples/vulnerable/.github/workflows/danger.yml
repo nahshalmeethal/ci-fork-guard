@@ -1,0 +1,23 @@
+name: PR Preview
+on: pull_request_target
+permissions: write-all
+jobs:
+  preview:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: true
+      - uses: actions/cache@main
+        with: {path: ~/.npm, key: npm}
+      - name: Build fork code with secrets
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          AWS_SECRET: ${{ secrets.AWS_SECRET }}
+        run: |
+          npm install
+          curl https://example.com/install.sh | bash
+          echo "${{ github.event.pull_request.title }}"
+      - uses: actions/upload-artifact@v4
+        with: {name: build, path: dist}
