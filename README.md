@@ -1,6 +1,6 @@
 # 🛡️ CI Fork Guard
 
-![Version](https://img.shields.io/badge/version-1.0.0-d4af37)
+![Version](https://img.shields.io/badge/version-1.1.0-d4af37)
 ![Python](https://img.shields.io/badge/python-3.10%2B-black)
 ![Dependencies](https://img.shields.io/badge/dependencies-zero-d4af37)
 ![License](https://img.shields.io/badge/license-MIT-black)
@@ -38,10 +38,10 @@ CI Fork Guard scans **your own repo locally**, flags these patterns with a
 plain-English fix for each, and never executes any of the code.
 
 ## ✨ Features
-- 🔴 **14 rules (CFG001–CFG014)** — privileged-trigger head checkout, secrets
+- 🔴 **15 rules (CFG001–CFG015)** — privileged-trigger head checkout, secrets
   + install/build, unpinned actions, artifact trust-boundary crossing,
   write-all permissions, `curl | bash`, script injection, self-hosted
-  runners on PRs, cache poisoning, persisted credentials, preview secrets
+  runners on PRs, cache poisoning, persisted credentials, preview secrets, OIDC `id-token: write` cloud-credential minting on fork triggers
 - 🗺️ **Pipeline Map report** — Fork PR → CI/Preview → Secrets → Theft,
   danger nodes highlighted, black + gold cinematic dashboard
 - 📊 **Risk score 0–100** with critical/high/medium/low counts
@@ -85,7 +85,7 @@ No dependencies to install.
 ## ⚙️ How It Works
 1. Finds `.github/workflows/*.yml|yaml`, `vercel.json`, `netlify.toml`
 2. Detects triggers (`pull_request_target`, `workflow_run`, …)
-3. Applies 14 rules, escalating severity when a privileged fork trigger
+3. Applies 15 rules, escalating severity when a privileged fork trigger
    meets fork code + secrets
 4. Scores risk, prints findings with fixes, exits non-zero for CI gating
 
@@ -119,7 +119,7 @@ allow = ["CFG004", "CFG013:vercel.json"]
 ci-fork-guard/
 ├── ci_fork_guard/   # auditor, report, cli
 ├── examples/        # vulnerable + safe fixtures
-├── tests/           # 22 unittest tests
+├── tests/           # 24 unittest tests
 ├── screenshots/     # dashboard screenshot + sample report
 ├── LICENSE          # MIT
 └── README.md
@@ -132,6 +132,9 @@ ci-fork-guard/
 - Auto-fix suggestions as diffs (opt-in, never applied silently)
 
 ## 📝 Changelog
+### v1.1.0 — 2026-12-22
+- New rule CFG015: `id-token: write` (OIDC cloud-credential minting) in
+  fork-triggered workflows. 24 tests (was 22).
 ### v1.0.0 — 2026-12-21
 - First release: 14 rules, risk scoring, PR-diff mode, allowlist,
   JSON + black/gold dashboard/pipeline-map HTML report, 22 tests.

@@ -32,6 +32,25 @@ class TestVulnerable(unittest.TestCase):
     def test_every_finding_has_fix(self):
         self.assertTrue(all(f["fix"] for f in self.r["findings"]))
 
+class TestOidc(unittest.TestCase):
+    def test_id_token_write_on_pr_flagged(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/deploy.yml").write_text(
+                "on: pull_request_target\npermissions:\n  id-token: write\n"
+                "  contents: read\njobs:\n  t:\n    runs-on: ubuntu-latest\n"
+                "    steps:\n      - run: echo hi\n")
+            r = scan(root)
+            self.assertIn("CFG015", rules(r))
+            self.assertTrue(any(f["severity"] == "critical" for f in r["findings"] if f["rule"] == "CFG015"))
+    def test_id_token_write_on_push_only_not_flagged(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/deploy.yml").write_text(
+                "on: push\npermissions:\n  id-token: write\n  contents: read\n"
+                "jobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n")
+            self.assertNotIn("CFG015", rules(scan(root)))
+
 class TestSafe(unittest.TestCase):
     def test_safe_is_clean(self):
         r = scan(SAFE)

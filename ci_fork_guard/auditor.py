@@ -107,6 +107,11 @@ def audit_workflow(path: Path, root: Path) -> list[Finding]:
         if "self-hosted" in low and any(t in triggers for t in ("pull_request", "pull_request_target")):
             add("CFG011", "critical", "Self-hosted runner can execute fork PR code",
                 i, "Never run fork PRs on self-hosted runners. Use GitHub-hosted ephemeral runners for PRs, or require maintainer approval + isolated disposable runners.")
+        # CFG015 OIDC id-token minting in fork-triggered workflow
+        if re.search(r"id-token:\s*write", low) and any(t in triggers for t in ("pull_request", "pull_request_target", "workflow_run")):
+            add("CFG015", "critical" if fork_privileged else "high",
+                "OIDC id-token: write in a fork-triggered workflow (cloud credential minting)",
+                i, "Fork code that can request an OIDC token can exchange it for cloud credentials. Grant id-token: write only in trusted-branch/tag deploy jobs, never in jobs a fork PR can trigger; scope cloud trust policies to exact repo+ref+environment.")
         # CFG012 cache in privileged workflow
         if "actions/cache" in low and fork_privileged:
             add("CFG012", "medium", "Cache used in privileged fork-triggered workflow (cache-poisoning path)",
@@ -194,7 +199,7 @@ def scan(root: Path, changed_files: list[str] | None = None) -> dict:
     score = min(100, sum(SEVERITY_POINTS[f.severity] for f in unique))
     counts = {s: sum(1 for f in unique if f.severity == s) for s in SEVERITY_ORDER}
     return {
-        "tool": "ci-fork-guard", "version": "1.0.0", "root": str(root),
+        "tool": "ci-fork-guard", "version": "1.1.0", "root": str(root),
         "workflows_scanned": [str(w.relative_to(root)) for w in workflows],
         "risk_score": score,
         "risk_level": ("critical" if score >= 70 else "high" if score >= 40 else
