@@ -51,6 +51,33 @@ class TestOidc(unittest.TestCase):
                 "jobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n")
             self.assertNotIn("CFG015", rules(scan(root)))
 
+class TestChatOps(unittest.TestCase):
+    def _scan_workflow(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/chatops.yml").write_text(text)
+            return scan(root)
+    def test_issue_comment_head_checkout_critical(self):
+        r = self._scan_workflow(
+            "on: issue_comment\njobs:\n  t:\n    runs-on: ubuntu-latest\n"
+            "    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n"
+            "        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n"
+            "      - run: npm ci\n")
+        self.assertIn("CFG016", rules(r))
+        self.assertTrue(any(f["severity"] == "critical" for f in r["findings"] if f["rule"] == "CFG016"))
+    def test_review_comment_install_only_high(self):
+        r = self._scan_workflow(
+            "on: pull_request_review_comment\njobs:\n  t:\n    runs-on: ubuntu-latest\n"
+            "    steps:\n      - run: pip install -r requirements.txt\n")
+        self.assertIn("CFG016", rules(r))
+        self.assertTrue(any(f["severity"] == "high" for f in r["findings"] if f["rule"] == "CFG016"))
+    def test_issue_comment_comment_only_not_flagged(self):
+        r = self._scan_workflow(
+            "on: issue_comment\npermissions:\n  contents: read\n  pull-requests: write\n"
+            "jobs:\n  t:\n    runs-on: ubuntu-latest\n"
+            "    steps:\n      - run: echo \"thanks for the comment\"\n")
+        self.assertNotIn("CFG016", rules(r))
+
 class TestSafe(unittest.TestCase):
     def test_safe_is_clean(self):
         r = scan(SAFE)

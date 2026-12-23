@@ -8,6 +8,7 @@ SEVERITY_ORDER = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
 SEVERITY_POINTS = {"info": 1, "low": 4, "medium": 10, "high": 22, "critical": 40}
 
 FORK_TRIGGERS = ("pull_request_target", "workflow_run")
+CHATOPS_TRIGGERS = ("issue_comment", "pull_request_review", "pull_request_review_comment")
 INSTALL_RE = re.compile(r"\b(npm\s+(ci|install|run)|yarn(\s+install|\s+run)?|pnpm\s+(install|run)|pip3?\s+install|poetry\s+install|make\b|cargo\s+(build|test|run)|go\s+(build|test|run)|gradle|mvn\b|bundle\s+install|composer\s+install|python3?\s+setup\.py|bash\s+\S+\.sh|sh\s+\S+\.sh|\./\S+\.sh)\b")
 SECRET_RE = re.compile(r"secrets\.([A-Za-z0-9_]+)")
 HEAD_RE = re.compile(r"(pull_request\.head|head\.sha|head\.ref|head_branch|head_sha|github\.event\.workflow_run\.head)")
@@ -43,7 +44,8 @@ def _lines(text): return text.splitlines()
 
 def _trigger_of(text):
     triggers = []
-    for t in ("pull_request_target", "workflow_run", "pull_request", "push", "release", "schedule", "workflow_dispatch"):
+    for t in ("pull_request_target", "workflow_run", "pull_request", "push", "release", "schedule", "workflow_dispatch",
+              "issue_comment", "pull_request_review", "pull_request_review_comment"):
         if re.search(rf"(^|\s|\[|,){t}(\s|:|,|\]|$)", text, re.M):
             triggers.append(t)
     return triggers
@@ -122,6 +124,19 @@ def audit_workflow(path: Path, root: Path) -> list[Finding]:
         add("CFG002", "high",
             "Privileged fork trigger runs install/build commands",
             idx, "pull_request_target/workflow_run run in the base-repo context with secrets. Do not install dependencies or run build scripts from the PR there; move that to a plain pull_request job with no secrets.")
+    # CFG016 ChatOps-style privileged trigger running PR-head / install code.
+    # issue_comment / pull_request_review(_comment) run in the base-repo
+    # context with secrets (like pull_request_target), so checking out the
+    # PR head or installing/building there is the same pwn-request class.
+    if any(t in triggers for t in CHATOPS_TRIGGERS):
+        head_idx = next((i for i, l in enumerate(lines)
+                         if HEAD_RE.search(l) and ("ref" in l.lower() or "checkout" in l.lower() or "sha" in l.lower())), None)
+        install_idx = next((i for i, l in enumerate(lines) if INSTALL_RE.search(l)), None)
+        if head_idx is not None or install_idx is not None:
+            add("CFG016", "critical" if head_idx is not None else "high",
+                "ChatOps trigger (issue_comment/pull_request_review) runs PR-head or install/build code with base-repo secrets",
+                head_idx if head_idx is not None else install_idx,
+                "issue_comment and pull_request_review(_comment) workflows run in the base-repo context with secrets. Never check out PR-head code or run install/build commands there; keep ChatOps jobs to commenting/labelling, and build fork code in a plain pull_request job with no secrets.")
     # CFG008 secrets available but no permissions block at all in privileged workflow
     if fork_privileged and has_secrets and "permissions:" not in text:
         add("CFG008", "medium", "Privileged workflow uses secrets with no explicit permissions block",
@@ -199,7 +214,7 @@ def scan(root: Path, changed_files: list[str] | None = None) -> dict:
     score = min(100, sum(SEVERITY_POINTS[f.severity] for f in unique))
     counts = {s: sum(1 for f in unique if f.severity == s) for s in SEVERITY_ORDER}
     return {
-        "tool": "ci-fork-guard", "version": "1.1.0", "root": str(root),
+        "tool": "ci-fork-guard", "version": "1.2.0", "root": str(root),
         "workflows_scanned": [str(w.relative_to(root)) for w in workflows],
         "risk_score": score,
         "risk_level": ("critical" if score >= 70 else "high" if score >= 40 else

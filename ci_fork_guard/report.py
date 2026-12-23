@@ -54,5 +54,5 @@ code{{color:#ffd968}}.loc{{color:#a99a6d}}pre{{background:#000;border:1px solid 
 <div class="stat"><b style="color:#f5c542">{c['medium']}</b>Medium</div>
 <div class="stat"><b style="color:#8fd14f">{c['low']+c['info']}</b>Low / Info</div></div>
 <h2 id="findings">Findings</h2>{cards}
-<p style="color:#77683f">CI Fork Guard v1.0.0 · defensive, read-only · suppressed by allowlist: {result['suppressed_by_allowlist']}</p>
+<p style="color:#77683f">CI Fork Guard v1.2.0 · defensive, read-only · suppressed by allowlist: {result['suppressed_by_allowlist']}</p>
 </main></div></body></html>"""
